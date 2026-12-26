@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ege Kampüs & Bornova Modern Renk Paleti -->
+    <color name="primary">#0F52BA</color>
+    <color name="primary_dark">#0A3982</color>
+    <color name="primary_container">#DCE7FF</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="on_primary_container">#062152</color>
+
+    <color name="secondary">#00796B</color>
+    <color name="secondary_container">#CCF2ED</color>
+    <color name="accent_amber">#F59E0B</color>
+
+    <color name="bg_screen">#F5F7FB</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_chip_unselected">#EEF2F8</color>
+    <color name="stroke_subtle">#DFE5F0</color>
+
+    <color name="text_primary">#111827</color>
+    <color name="text_secondary">#4B5563</color>
+    <color name="text_muted">#6B7280</color>
+
+    <color name="danger">#DC2626</color>
+    <color name="success">#059669</color>
+
+    <!-- Kategori Özel Pin & Rozet Renkleri -->
+    <color name="cat_cafe">#D97706</color>
+    <color name="cat_study">#1D4ED8</color>
+    <color name="cat_concert">#DB2777</color>
+    <color name="cat_exhibition">#7C3AED</color>
+    <color name="cat_park">#059669</color>
+</resources>

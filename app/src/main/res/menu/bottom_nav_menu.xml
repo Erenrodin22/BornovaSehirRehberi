@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_explore_map"
+        android:icon="@drawable/ic_map"
+        android:title="@string/nav_explore_map" />
+    <item
+        android:id="@+id/menu_nearby_list"
+        android:icon="@drawable/ic_list"
+        android:title="@string/nav_nearby_list" />
+    <item
+        android:id="@+id/menu_saved_profile"
+        android:icon="@drawable/ic_bookmark_filled"
+        android:title="@string/nav_saved_profile" />
+</menu>

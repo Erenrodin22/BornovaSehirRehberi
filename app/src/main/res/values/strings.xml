@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bornova Şehir Rehberi</string>
+    <string name="app_subtitle">Ege Kampüs &amp; Bornova Sosyal Keşif Haritası</string>
+
+    <!-- Alt Navigasyon -->
+    <string name="nav_explore_map">Keşfet Harita</string>
+    <string name="nav_nearby_list">Yakındakiler</string>
+    <string name="nav_saved_profile">Kaydedilenler</string>
+
+    <!-- Giriş & Kayıt -->
+    <string name="tab_login">Giriş Yap</string>
+    <string name="tab_register">Kayıt Ol</string>
+    <string name="hint_username">Kullanıcı Adı</string>
+    <string name="hint_password">Şifre</string>
+    <string name="hint_full_name">Ad Soyad</string>
+    <string name="hint_bio">Kısa Profil Notu (İsteğe Bağlı)</string>
+    <string name="btn_login">Giriş Yap</string>
+    <string name="btn_register">Hesap Oluştur ve Başla</string>
+    <string name="demo_accounts_label">Hızlı Kontrol İçin Hazır Hesaplar (Şifre: 1234):</string>
+
+    <!-- Keşfet & Detay -->
+    <string name="hint_search_places">Mekan, etkinlik veya mahalle ara…</string>
+    <string name="chip_all">Tümü</string>
+    <string name="btn_directions">Yol Tarifi Al</string>
+    <string name="btn_share">Paylaş</string>
+    <string name="btn_reminder">Hatırlatıcı Kur</string>
+    <string name="btn_add_place">Yeni Nokta Ekle</string>
+    <string name="btn_use_my_location">Mevcut Konumumu Kullan</string>
+</resources>
