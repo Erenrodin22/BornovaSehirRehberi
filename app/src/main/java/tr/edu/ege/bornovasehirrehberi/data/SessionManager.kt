@@ -5,27 +5,32 @@ import android.content.Context
 /**
  * Hafta 11-14 (SharedPreferences / QueryPreferences Kalıbı):
  * Aktif kullanıcı oturumunu, son bilinen GPS koordinatını ve arka plan keşif servisi tercihini
- * cihaz hafızasında kalıcı olarak saklar.
+ * cihaz hafızasında anahtar-değer (key-value) çiftleri olarak kalıcı biçimde saklar.
  */
 class SessionManager(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Giriş yapmış aktif kullanıcının veritabanı birincil anahtarı (yoksa -1L) */
     var loggedInUserId: Long
         get() = prefs.getLong(KEY_USER_ID, -1L)
         private set(value) = prefs.edit().putLong(KEY_USER_ID, value).apply()
 
+    /** Giriş yapmış aktif kullanıcının kullanıcı adı */
     var loggedInUsername: String
         get() = prefs.getString(KEY_USERNAME, "") ?: ""
         private set(value) = prefs.edit().putString(KEY_USERNAME, value).apply()
 
+    /** Hafta 12 Ön Plan Keşif Servisi (NearbyDiscoveryService) anahtarının açık/kapalı durumu */
     var isDiscoveryServiceEnabled: Boolean
         get() = prefs.getBoolean(KEY_DISCOVERY_SERVICE, false)
         set(value) = prefs.edit().putBoolean(KEY_DISCOVERY_SERVICE, value).apply()
 
+    /** Geçerli bir kullanıcı oturumu olup olmadığını döndürür */
     val isLoggedIn: Boolean
         get() = loggedInUserId > 0L
 
+    /** Başarılı giriş veya kayıt sonrasında kullanıcı oturumunu cihaz hafızasına yazar. */
     fun saveLoginSession(userId: Long, username: String) {
         prefs.edit()
             .putLong(KEY_USER_ID, userId)
@@ -33,6 +38,7 @@ class SessionManager(context: Context) {
             .apply()
     }
 
+    /** Kullanıcı çıkış yaptığında oturum bilgilerini temizler. */
     fun clearSession() {
         prefs.edit()
             .remove(KEY_USER_ID)
@@ -41,6 +47,7 @@ class SessionManager(context: Context) {
             .apply()
     }
 
+    /** Alınan son geçerli GPS koordinatını çevrimdışı kullanım için kaydeder. */
     fun saveLastLocation(lat: Double, lng: Double) {
         prefs.edit()
             .putString(KEY_LAST_LAT, lat.toString())
@@ -48,6 +55,7 @@ class SessionManager(context: Context) {
             .apply()
     }
 
+    /** Kayıtlı son konumu döndürür; daha önce konum kaydedilmemişse Ege Kampüs merkezini verir. */
     fun getLastLocation(): Pair<Double, Double> {
         val lat = prefs.getString(KEY_LAST_LAT, null)?.toDoubleOrNull()
             ?: BornovaSeedData.DEFAULT_EGE_CAMPUS_LAT

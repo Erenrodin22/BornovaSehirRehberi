@@ -15,22 +15,27 @@ import tr.edu.ege.bornovasehirrehberi.ui.viewmodel.ExploreViewModel
 
 /**
  * Hafta 4-6 (UI Fragments ve FragmentManager Yönetimi):
- * Alt navigasyon çubuğu (BottomNavigationView) ile üç ana Fragment ekranını barındırır:
- * - ExploreMapFragment (2. Ekran - Harita Görünümü)
- * - NearbyListFragment (3. Ekran - Yakındakiler RecyclerView Listesi)
- * - SavedPlacesFragment (6. Ekran - Çevrimdışı Kaydedilenler ve Profil)
+ * Uygulamanın ana kabuk (host) Activity sınıfıdır.
+ * Alt navigasyon çubuğu (BottomNavigationView) yardımıyla üç ana Fragment ekranı arasında geçiş sağlar:
+ * 1) ExploreMapFragment (Keşfet Harita ana ekranı)
+ * 2) NearbyListFragment (Yakındakiler RecyclerView liste ekranı)
+ * 3) SavedPlacesFragment (Çevrimdışı Kaydedilenler ve Kullanıcı Profili ekranı)
  *
- * Cihaz döndürüldüğünde (rotation) seçili sekmeyi onSaveInstanceState ile korur.
+ * Cihaz yan çevrildiğinde (configuration change) aktif sekmeyi onSaveInstanceState ile korur ve
+ * yatay modda otomatik olarak res/layout-land/activity_main.xml kompakt düzenini yükler.
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var sessionManager: SessionManager
+
+    // Üç Fragment arasında harita merkezi, seçili pin ve filtre durumunu paylaşan ortak ViewModel
     private val exploreViewModel: ExploreViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Oturum doğrulaması: Giriş yapılmamışsa güvenli biçimde AuthActivity ekranına yönlendir
         sessionManager = SessionManager(this)
         val repository = CityGuideRepository.getInstance(this)
         if (!sessionManager.isLoggedIn || repository.getUserById(sessionManager.loggedInUserId) == null) {
@@ -40,14 +45,14 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        // OSMDroid harita motoru kullanıcı aracısı (User-Agent) yapılandırması
+        // OSMDroid harita karolarının (tile) sorunsuz indirilmesi ve önbelleklenmesi için User-Agent ayarı
         Configuration.getInstance().load(
             applicationContext,
             PreferenceManager.getDefaultSharedPreferences(applicationContext)
         )
         Configuration.getInstance().userAgentValue = packageName
 
-        // Kayıtlı son konumu ViewModel'e aktar
+        // İlk açılışta kullanıcının son bilinen GPS konumunu ViewModel'e yükle
         if (savedInstanceState == null) {
             val (lastLat, lastLng) = sessionManager.getLastLocation()
             exploreViewModel.updateUserLocation(lastLat, lastLng)
@@ -56,6 +61,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Ekran döndürüldüyse önceki seçili alt menü sekmesini geri yükle; ilk açılışsa Harita sekmesini aç
         val initialNavId = savedInstanceState?.getInt(KEY_SELECTED_NAV_ID, R.id.menu_explore_map)
             ?: R.id.menu_explore_map
 
@@ -72,17 +78,22 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Detay veya mekan ekleme ekranından dönüldüğünde harita ve listeleri tazele
+        // Detay veya yeni mekan ekleme/düzenleme ekranından geri dönüldüğünde harita ve listeleri yenile
         exploreViewModel.notifyDataChanged()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        // Ekran döndürme öncesinde seçili alt menü öğesinin ID'sini Bundle içine kaydet
         if (::binding.isInitialized) {
             outState.putInt(KEY_SELECTED_NAV_ID, binding.bottomNavigation.selectedItemId)
         }
     }
 
+    /**
+     * FragmentManager transaction kullanarak seçilen sekmeye ait Fragment'ı ekrana yerleştirir.
+     * Tag kontrolü sayesinde ekran döndürüldüğünde mevcut Fragment örneği yeniden kullanılır.
+     */
     private fun switchFragment(menuItemId: Int) {
         val tag = when (menuItemId) {
             R.id.menu_nearby_list -> TAG_LIST
