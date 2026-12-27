@@ -75,7 +75,7 @@ Bu rehber, **Doç. Dr. Özgün Yılmaz**'ın bilgisayar başında yapacağı pro
   - **Hafta 14 (`BroadcastReceiver`):** Hem alarm tetiklendiğinde bildirim basan manifest kayıtlı `EventReminderReceiver`, hem de harita açıkken GPS'in kapatılıp açılmasını dinleyen dinamik `LocationProviderStateReceiver` (`PROVIDERS_CHANGED_ACTION`) mevcut.
 
 ### Soru 12: "Grup üyeleri arasında iş bölümünü nasıl anlatabiliriz?"
-- **Örnek 2 veya 3 Kişilik Dengeli İş Bölümü:**
-  - **Üye 1 (Eren):** Harita entegrasyonu (`ExploreMapFragment`), GPS hibrit konum servisi (`LocationHelper`), mekan ekleme/konum seçme ekranı (`AddPlaceActivity`) ve örtülü intent'ler (`IntentHelper`).
-  - **Üye 2 (Gökhan):** SQLite veritabanı mimarisi (`CityGuideDbSchema`, `CityGuideDatabaseHelper`, `CursorWrappers`, `CityGuideRepository`), Bornova hazır verisi (`BornovaSeedData`) ve Giriş/Kayıt oturum katmanı (`AuthActivity`, `SessionManager`).
-  - **Üye 3 (Varsa 3. üye veya ortak):** Detay & yorumlama ekranı (`PlaceDetailActivity`, `ReviewAdapter`), Yakındakiler & Kaydedilenler/Profil ekranları (`NearbyListFragment`, `SavedPlacesFragment`, `PlaceAdapter`) ve Servis/Alarm/Diyalog bileşenleri (`NearbyDiscoveryService`, `EventReminderReceiver`, `DialogFragment`'lar).
+- **3 Kişilik Dengeli İş Bölümü:**
+  - **Eren Rodin (`05230000318`):** Harita entegrasyonu (`ExploreMapFragment`, dikey ve `layout-land` yatay sağ kare özet kart tasarımı), GPS hibrit konum servisi (`LocationHelper`), mekan ekleme/konum seçme ekranı (`AddPlaceActivity`) ve örtülü intent'ler (`IntentHelper`).
+  - **Gökhan Tekin (`05230000387`):** SQLite veritabanı mimarisi (`CityGuideDbSchema`, `CityGuideDatabaseHelper`, `CursorWrappers`, `CityGuideRepository`), Bornova hazır verisi (`BornovaSeedData`) ve Giriş/Kayıt oturum katmanı (`AuthActivity`, `SessionManager`).
+  - **Serhat Er (`05230000999`):** Detay, yorumlama ve mekan sahibi üç nokta yönetim ekranı (`PlaceDetailActivity`, `ReviewAdapter`), Yakındakiler & Kaydedilenler/Profil ekranları (`NearbyListFragment`, `SavedPlacesFragment`, `PlaceAdapter`) ve Servis/Alarm/Diyalog bileşenleri (`NearbyDiscoveryService`, `EventReminderReceiver`, `DialogFragment`'lar).

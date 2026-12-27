@@ -5,10 +5,9 @@
 - **Ders Yürütücüsü:** Doç. Dr. Özgün YILMAZ
 - **Teslim Tarihi:** 28 Aralık 2026
 - **Grup Üyeleri:**
-  - `05XXXXXXXXX` — Eren Rodin
-  - `05XXXXXXXXX` — Gökhan (Soyadınızı Yazınız)
-
-> **Hazır Microsoft Word (`.docx`) Sürümü:** Bu raporun kapak sayfası, tabloları, ekran görüntüsü kutuları ve tüm kaynak kodlarıyla biçimlendirilmiş Word belgesi repo içindeki [`rapor/BornovaSehirRehberi_Proje_Raporu.docx`](../rapor/BornovaSehirRehberi_Proje_Raporu.docx) dosyasındadır.
+  - `05230000318` — **Eren Rodin**
+  - `05230000387` — **Gökhan Tekin**
+  - `05230000999` — **Serhat Er**
 
 ---
 
@@ -52,40 +51,40 @@
 ---
 ## 2. Uygulama Ekran Görüntüleri
 
-### Şekil 1: Giriş / Kayıt Ekranı (AuthActivity)
-*Giriş Yap / Kayıt Ol sekmeleri ve hızlı proje kontrolü için hazır demo hesap çipleri.*
+### Şekil 1: Giriş ve Kayıt Ekranı (AuthActivity)
+*Kullanıcı adı/şifre ile Giriş Yap ve Kayıt Ol sekmeleri ile hızlı proje kontrolü için hazır demo hesap çipleri.*
 
-> `[Ekran görüntüsünü buraya ekleyiniz]`
+![Şekil 1: Giriş ve Kayıt Ekranı (AuthActivity)](../rapor/screenshots/sekil1_giris_ekrani.jpg)
 
 ### Şekil 2: Keşfet Harita Görünümü — Dikey Mod (ExploreMapFragment)
-*Bornova ve Ege Kampüs üzerindeki 5 farklı kategorinin özel pinleri, arama/filtre çipleri ve seçili pin alt özet kartı.*
+*Bornova ve Ege Üniversitesi Kampüsü üzerindeki 5 farklı kategorinin özel pinleri, GPS konumu, arama ve kategori filtre çipleri.*
 
-> `[Ekran görüntüsünü buraya ekleyiniz]`
+![Şekil 2: Keşfet Harita Görünümü — Dikey Mod (ExploreMapFragment)](../rapor/screenshots/sekil2_kesfet_harita_dikey.jpg)
 
 ### Şekil 3: Keşfet Harita Görünümü — Yatay Mod / Landscape (layout-land)
-*Ekran yan çevrildiğinde daralan alt bar ve sağ tarafta haritayı kapatmadan açılan kare özet kartı.*
+*Cihaz yan çevrildiğinde daralan alt navigasyon barı ve haritayı kapatmadan sağ tarafta açılan kare mekan özet kartı.*
 
-> `[Ekran görüntüsünü buraya ekleyiniz]`
+![Şekil 3: Keşfet Harita Görünümü — Yatay Mod / Landscape (layout-land)](../rapor/screenshots/sekil3_kesfet_harita_yatay.jpg)
 
 ### Şekil 4: Yakındakiler Liste Ekranı (NearbyListFragment)
-*Mesafeye ve ortalama yıldız puanına göre sıralanabilen RecyclerView mekan kartları.*
+*Kullanıcının GPS konumuna olan mesafeye, puana ve tarihe göre sıralanabilen RecyclerView mekan kartları.*
 
-> `[Ekran görüntüsünü buraya ekleyiniz]`
+![Şekil 4: Yakındakiler Liste Ekranı (NearbyListFragment)](../rapor/screenshots/sekil4_yakindakiler_listesi.jpg)
 
-### Şekil 5: Mekan Detay, Yorumlar ve Mekan Sahibi Üç Nokta (⋮) Menüsü (PlaceDetailActivity)
-*Mekan bilgileri, Yol Tarifi Al, Paylaş, Hatırlatıcı Kur, 1–5 yıldız yorum listesi ve sağ üstte mekan sahibine açılan Düzenle/Sil ikonları.*
+### Şekil 5: Mekan Detay, Yorumlama ve Mekan Sahibi Üç Nokta (⋮) Menüsü (PlaceDetailActivity)
+*Mekan bilgileri, Yol Tarifi Al (Google Maps), Paylaş, Hatırlatıcı Kur, 1–5 yıldız puanlama ve sağ üstte mekan sahibine açılan Düzenle/Sil ikonları.*
 
-> `[Ekran görüntüsünü buraya ekleyiniz]`
+![Şekil 5: Mekan Detay, Yorumlama ve Mekan Sahibi Üç Nokta (⋮) Menüsü (PlaceDetailActivity)](../rapor/screenshots/sekil5_mekan_detay_sahip_menusu.jpg)
 
 ### Şekil 6: Yeni Mekan / Etkinlik Ekleme Ekranı (AddPlaceActivity)
-*Etkileşimli konum seçici harita, Mevcut Konumumu Kullan butonu, fotoğraf yükleme ve kategori formu.*
+*Etkileşimli haritadan kaydırıp dokunarak konum seçimi, Mevcut Konumumu Kullan GPS butonu, fotoğraf yükleme ve kategori seçimi.*
 
-> `[Ekran görüntüsünü buraya ekleyiniz]`
+![Şekil 6: Yeni Mekan / Etkinlik Ekleme Ekranı (AddPlaceActivity)](../rapor/screenshots/sekil6_yeni_mekan_ekleme.jpg)
 
 ### Şekil 7: Çevrimdışı Kaydedilenler, Profil ve Ön Plan Servisi (SavedPlacesFragment)
-*Çevrimdışı SQLite favorileri, Eklediğim Noktalar yönetimi ve Yakın Mekan Keşif Radarı (ForegroundService) anahtarı.*
+*Kullanıcı istatistikleri, Yakın Mekan Keşif Radarı (ForegroundService) anahtarı ve çevrimdışı çalışan SQLite favori listesi.*
 
-> `[Ekran görüntüsünü buraya ekleyiniz]`
+![Şekil 7: Çevrimdışı Kaydedilenler, Profil ve Ön Plan Servisi (SavedPlacesFragment)](../rapor/screenshots/sekil7_kaydedilenler_ve_profil.jpg)
 
 ---
 ## 3. Kaynak Kodları (Detaylı Türkçe Yorum Satırlarıyla)
