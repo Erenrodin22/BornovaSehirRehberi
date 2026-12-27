@@ -78,7 +78,7 @@ class PlaceAdapter(
             )
 
             binding.btnToggleSave.setImageResource(
-                if (place.isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_border
+                if (place.isSaved) R.drawable.ic_bookmark_filled_amber else R.drawable.ic_bookmark_border_white
             )
 
             binding.root.setOnClickListener { onPlaceClick(place) }

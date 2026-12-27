@@ -14,7 +14,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Üst Arama Çubuğu + Kategori Filtreleme Çipleri (Şartname Zorunlu İster) -->
+    <!-- Üst Arama Çubuğu + Kategori Filtreleme Çipleri -->
     <LinearLayout
         android:id="@+id/topFilterOverlay"
         android:layout_width="0dp"
@@ -145,38 +145,29 @@
         </HorizontalScrollView>
     </LinearLayout>
 
-    <!-- Sağ Kenar Kontrol Butonları: Kampüse Odakla, GPS Konumum ve + Yeni Nokta Ekle -->
+    <!-- Sağ Kenar Kontrol Butonları: Sadece GPS Konumum ve Mavi Kutucukta Beyaz + -->
     <LinearLayout
         android:id="@+id/mapActionsColumn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="14dp"
-        android:layout_marginBottom="12dp"
-        android:gravity="end"
+        android:layout_marginBottom="14dp"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
         app:layout_constraintBottom_toTopOf="@id/cardSelectedPlaceSummary"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/fabFocusCampus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:contentDescription="Ege Kampüse Odakla"
-            android:src="@drawable/ic_campus"
-            app:backgroundTint="@color/bg_surface"
-            app:fabSize="mini"
-            app:tint="@color/primary" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_goneMarginBottom="16dp">
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fabMyLocation"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="12dp"
             android:contentDescription="GPS Konumum"
             android:src="@drawable/ic_my_location"
             app:backgroundTint="@color/bg_surface"
-            app:fabSize="mini"
+            app:fabCustomSize="46dp"
+            app:maxImageSize="24dp"
             app:tint="@color/primary" />
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -184,12 +175,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:contentDescription="@string/btn_add_place"
-            android:src="@drawable/ic_add_location"
+            android:src="@drawable/ic_plus"
             app:backgroundTint="@color/primary"
+            app:fabCustomSize="56dp"
+            app:maxImageSize="28dp"
             app:tint="@color/on_primary" />
     </LinearLayout>
 
-    <!-- Alt Kısımda Seçilen Pine Ait Özet Bilgi Kartı (Şartname Zorunlu İster) -->
+    <!-- Alt Kısımda Seçilen Pine Ait Özet Bilgi Kartı (Sadece pine tıklanınca açılır, boşluğa tıklanınca gizlenir) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardSelectedPlaceSummary"
         android:layout_width="0dp"
@@ -197,6 +190,7 @@
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp"
         android:layout_marginBottom="12dp"
+        android:visibility="gone"
         app:cardBackgroundColor="@color/bg_surface"
         app:cardCornerRadius="18dp"
         app:cardElevation="8dp"
@@ -269,7 +263,7 @@
                 android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Detayları, fotoğrafı ve kullanıcı yorumlarını görmek için karta dokunun."
+                android:text="Detayları görmek için karta dokunun."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 

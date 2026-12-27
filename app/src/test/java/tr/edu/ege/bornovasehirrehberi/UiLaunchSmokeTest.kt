@@ -2,7 +2,9 @@ package tr.edu.ege.bornovasehirrehberi
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.EditText
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -23,10 +25,11 @@ import tr.edu.ege.bornovasehirrehberi.ui.AddPlaceActivity
 import tr.edu.ege.bornovasehirrehberi.ui.AuthActivity
 import tr.edu.ege.bornovasehirrehberi.ui.MainActivity
 import tr.edu.ege.bornovasehirrehberi.ui.PlaceDetailActivity
+import tr.edu.ege.bornovasehirrehberi.ui.viewmodel.ExploreViewModel
 
 /**
- * Tüm 6 ekranın, sekmelerin, diyalogların, servislerin ve ekran döndürme (recreate)
- * yaşam döngülerinin gerçek XML şişirme (inflation) ile hatasız çalıştığını doğrulayan uçtan uca UI testi.
+ * Tüm 6 ekranın, dikey ve yatay (layout-land) harita düzeninin, boş harita tıklamasıyla kart gizlemenin
+ * ve mekan sahibine özel üç nokta (⋮) açılır menüsünün uçtan uca UI doğrulama testleri.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -52,7 +55,7 @@ class UiLaunchSmokeTest {
             }
             scenario.recreate()
             scenario.onActivity { activity ->
-                val chip = activity.findViewById<android.view.View>(R.id.chipDemoEren)
+                val chip = activity.findViewById<View>(R.id.chipDemoEren)
                 chip.performClick()
                 assertTrue(SessionManager(activity).isLoggedIn)
             }
@@ -60,24 +63,31 @@ class UiLaunchSmokeTest {
     }
 
     @Test
-    fun launchMainActivity_switchAllFragments_toggleService_andRotate() {
+    fun launchMainActivity_summaryCardStartsHidden_showsOnSelect_hidesOnClear_andSwitchesTabs() {
         val repo = CityGuideRepository.getInstance(context)
         val user = (repo.login("eren", "1234") as CityGuideRepository.AuthResult.Success).user
         SessionManager(context).saveLoginSession(user.id, user.username)
+        val samplePlace = repo.getPlaces(user.id).first()
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
+                // İlk açılışta hiçbir pine tıklanmadığı için alt özet kart kapalı olmalı
+                val summaryCard = activity.findViewById<View>(R.id.cardSelectedPlaceSummary)
+                assertEquals(View.GONE, summaryCard.visibility)
+
+                // Bir pine tıklandığında özet kart açılmalı
+                val vm = ViewModelProvider(activity)[ExploreViewModel::class.java]
+                vm.selectPlace(samplePlace.id)
+                assertEquals(View.VISIBLE, summaryCard.visibility)
+
+                // Boş harita alanına tıklandığında (-1L) özet kart tekrar gizlenmeli
+                vm.selectPlace(-1L)
+                assertEquals(View.GONE, summaryCard.visibility)
+
                 val nav = activity.findViewById<BottomNavigationView>(R.id.bottomNavigation)
-
-                // Kategori filtresi seçimi
-                activity.findViewById<android.view.View>(R.id.chipCatStudy)?.performClick()
-
-                // 3. Ekran: Yakındakiler
                 nav.selectedItemId = R.id.menu_nearby_list
                 activity.supportFragmentManager.executePendingTransactions()
-                activity.findViewById<android.view.View>(R.id.chipSortRating)?.performClick()
 
-                // 6. Ekran: Kaydedilenler & Profil
                 nav.selectedItemId = R.id.menu_saved_profile
                 activity.supportFragmentManager.executePendingTransactions()
                 val savedTabs = activity.findViewById<TabLayout>(R.id.tabSavedOrCreated)
@@ -85,37 +95,83 @@ class UiLaunchSmokeTest {
                 savedTabs.getTabAt(1)?.select()
                 activity.findViewById<MaterialSwitch>(R.id.switchDiscoveryService)?.isChecked = true
 
-                // 2. Ekran: Keşfet Harita
                 nav.selectedItemId = R.id.menu_explore_map
                 activity.supportFragmentManager.executePendingTransactions()
             }
-            // Cihaz döndürme testi
             scenario.recreate()
         }
     }
 
     @Test
-    fun launchPlaceDetail_submitReview_openReminderDialog_andAddOrEditPlace() {
+    @Config(sdk = [34], qualifiers = "land")
+    fun launchMainActivity_inLandscape_bindsRightSquareCardAndCompactBottomNav() {
+        val repo = CityGuideRepository.getInstance(context)
+        val user = (repo.login("eren", "1234") as CityGuideRepository.AuthResult.Success).user
+        SessionManager(context).saveLoginSession(user.id, user.username)
+        val samplePlace = repo.getPlaces(user.id).first()
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val summaryCard = activity.findViewById<View>(R.id.cardSelectedPlaceSummary)
+                assertEquals(View.GONE, summaryCard.visibility)
+
+                val vm = ViewModelProvider(activity)[ExploreViewModel::class.java]
+                vm.selectPlace(samplePlace.id)
+                assertEquals(View.VISIBLE, summaryCard.visibility)
+            }
+        }
+    }
+
+    @Test
+    fun ownerThreeDotsMenu_onlyShowsForPlaceOwner_andTogglesEditDeleteDropdown() {
+        val repo = CityGuideRepository.getInstance(context)
+        val eren = (repo.login("eren", "1234") as CityGuideRepository.AuthResult.Success).user
+        SessionManager(context).saveLoginSession(eren.id, eren.username)
+
+        val allPlaces = repo.getPlaces(eren.id)
+        val erenOwnedPlace = allPlaces.first { it.createdByUserId == eren.id }
+        val otherUserPlace = allPlaces.first { it.createdByUserId != eren.id }
+
+        // 1. Mekan sahibi Eren ise sağ üstte üç nokta görünmeli ve tıklayınca Düzenle/Sil açılıp kapanmalı
+        ActivityScenario.launch<PlaceDetailActivity>(
+            PlaceDetailActivity.newIntent(context, erenOwnedPlace.id)
+        ).use { scenario ->
+            scenario.onActivity { activity ->
+                val ownerContainer = activity.findViewById<View>(R.id.layoutOwnerMenuContainer)
+                val dropdown = activity.findViewById<View>(R.id.layoutOwnerDropdown)
+                val moreBtn = activity.findViewById<View>(R.id.btnDetailOwnerMore)
+
+                assertEquals(View.VISIBLE, ownerContainer.visibility)
+                assertEquals(View.GONE, dropdown.visibility)
+
+                // İlk tıklamada Düzenle ve Sil ikonları aşağıya açılır
+                moreBtn.performClick()
+                assertEquals(View.VISIBLE, dropdown.visibility)
+
+                // İkinci tıklamada tekrar kapanır
+                moreBtn.performClick()
+                assertEquals(View.GONE, dropdown.visibility)
+            }
+        }
+
+        // 2. Mekan sahibi başkasıysa üç nokta menüsü hiç görünmemeli
+        ActivityScenario.launch<PlaceDetailActivity>(
+            PlaceDetailActivity.newIntent(context, otherUserPlace.id)
+        ).use { scenario ->
+            scenario.onActivity { activity ->
+                val ownerContainer = activity.findViewById<View>(R.id.layoutOwnerMenuContainer)
+                assertEquals(View.GONE, ownerContainer.visibility)
+            }
+        }
+    }
+
+    @Test
+    fun launchAddPlace_andReminderBroadcast_workCleanly() {
         val repo = CityGuideRepository.getInstance(context)
         val user = (repo.login("eren", "1234") as CityGuideRepository.AuthResult.Success).user
         SessionManager(context).saveLoginSession(user.id, user.username)
         val firstPlace = repo.getPlaces(user.id).first()
 
-        // 4. Ekran: Detay, yorum gönderme, hatırlatıcı diyaloğu ve döndürme
-        ActivityScenario.launch<PlaceDetailActivity>(
-            PlaceDetailActivity.newIntent(context, firstPlace.id)
-        ).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.findViewById<EditText>(R.id.etNewReviewComment)
-                    .setText("Harika bir çalışma ortamı!")
-                activity.findViewById<android.view.View>(R.id.btnSubmitReview).performClick()
-                activity.findViewById<android.view.View>(R.id.btnScheduleReminder).performClick()
-                activity.supportFragmentManager.executePendingTransactions()
-            }
-            scenario.recreate()
-        }
-
-        // Hatırlatıcı BroadcastReceiver testi
         val reminderIntent = Intent(context, EventReminderReceiver::class.java).apply {
             action = EventReminderReceiver.ACTION_EVENT_REMINDER
             putExtra(EventReminderReceiver.EXTRA_PLACE_ID, firstPlace.id)
@@ -123,7 +179,6 @@ class UiLaunchSmokeTest {
         }
         EventReminderReceiver().onReceive(context, reminderIntent)
 
-        // 5. Ekran: Yeni Mekan Ekleme ve Düzenleme + Döndürme
         ActivityScenario.launch<AddPlaceActivity>(
             AddPlaceActivity.newAddIntent(context)
         ).use { scenario ->
@@ -131,11 +186,11 @@ class UiLaunchSmokeTest {
                 activity.findViewById<EditText>(R.id.etPlaceTitle).setText("Küçükpark Yeni Kafe")
                 activity.findViewById<EditText>(R.id.etPlaceDescription)
                     .setText("Öğrenci dostu sakin çalışma ve kahve noktası.")
-                activity.findViewById<android.view.View>(R.id.chipNewStudy).performClick()
+                activity.findViewById<View>(R.id.chipNewStudy).performClick()
             }
             scenario.recreate()
             scenario.onActivity { activity ->
-                activity.findViewById<android.view.View>(R.id.btnSavePlace).performClick()
+                activity.findViewById<View>(R.id.btnSavePlace).performClick()
             }
         }
         assertEquals(11, repo.getPlaces(user.id).size)

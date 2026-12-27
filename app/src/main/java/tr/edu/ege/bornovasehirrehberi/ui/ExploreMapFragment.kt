@@ -9,14 +9,15 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.google.android.material.snackbar.Snackbar
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import tr.edu.ege.bornovasehirrehberi.R
 import tr.edu.ege.bornovasehirrehberi.data.BornovaSeedData
@@ -35,9 +36,9 @@ import java.util.Locale
  * 2. Ekran - Keşfet Harita Görünümü (ExploreMapScreen):
  * - Kullanıcının GPS konumunu alır ve çevredeki Bornova/Kampüs mekanlarını kategorilerine göre
  *   (Kafe, Çalışma Alanı, Konser, Sergi & Müze, Park & Yaşam) FARKLI PİN İKONLARIYLA haritada gösterir.
- * - Üst kısımda arama çubuğu ve kategori filtreleme çipleri; alt kısımda seçilen pine ait özet bilgi kartı bulunur.
- * - Hafta 14: Dinamik LocationProviderStateReceiver ile GPS açılma/kapanma yayınlarını dinler.
- * - Hafta 2-6: ExploreViewModel sayesinde ekran yan çevrildiğinde harita merkezi, zoom ve seçili pin korunur.
+ * - Üstte arama çubuğu ve kategori çipleri; bir pine tıklanınca açılan özet bilgi kartı bulunur.
+ * - Haritada pin olmayan boş bir yere tıklanınca (sürükleme hariç tek dokunuş) özet kart gizlenir.
+ * - Dikey modda özet kart altta, yatay modda (layout-land) sağ tarafta kare kart olarak gösterilir.
  */
 class ExploreMapFragment : Fragment() {
 
@@ -108,6 +109,7 @@ class ExploreMapFragment : Fragment() {
         binding.mapView.apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
+            setBuiltInZoomControls(false)
             controller.setZoom(viewModel.mapZoomLevel)
             controller.setCenter(GeoPoint(viewModel.mapCenterLat, viewModel.mapCenterLng))
         }
@@ -115,7 +117,6 @@ class ExploreMapFragment : Fragment() {
     }
 
     private fun setupSearchAndCategoryFilters() {
-        // Ekran döndürüldüğünde mevcut arama metnini ve seçili çipi geri yükle
         val existingQuery = viewModel.searchQuery.value.orEmpty()
         if (binding.etSearchMap.text?.toString() != existingQuery) {
             binding.etSearchMap.setText(existingQuery)
@@ -152,16 +153,6 @@ class ExploreMapFragment : Fragment() {
     }
 
     private fun setupButtonsAndSummaryCard() {
-        // Ege Üniversitesi Kampüsü merkezine hızlı odaklanma
-        binding.fabFocusCampus.setOnClickListener {
-            val campusPoint = GeoPoint(
-                BornovaSeedData.DEFAULT_EGE_CAMPUS_LAT,
-                BornovaSeedData.DEFAULT_EGE_CAMPUS_LNG
-            )
-            binding.mapView.controller.animateTo(campusPoint, 15.5, 650L)
-            Toast.makeText(requireContext(), "Ege Üniversitesi Kampüsü", Toast.LENGTH_SHORT).show()
-        }
-
         // Kullanıcının anlık GPS konumuna gitme
         binding.fabMyLocation.setOnClickListener {
             if (!locationHelper.hasLocationPermission()) {
@@ -176,12 +167,12 @@ class ExploreMapFragment : Fragment() {
             }
         }
 
-        // + Butonu: Yeni Mekan / Etkinlik Ekleme ekranını açar (Şartname Zorunlu İster)
+        // Mavi kutucuk içinde beyaz + butonu: Yeni Mekan / Etkinlik Ekleme ekranını açar
         binding.fabAddPlace.setOnClickListener {
             startActivity(AddPlaceActivity.newAddIntent(requireContext()))
         }
 
-        // Alt özet karta tıklandığında Mekan Detay Ekranını (PlaceDetailScreen) aç
+        // Özet karta tıklandığında Mekan Detay Ekranını (PlaceDetailScreen) aç
         val openDetailListener = View.OnClickListener {
             val place = selectedPlace ?: return@OnClickListener
             startActivity(PlaceDetailActivity.newIntent(requireContext(), place.id))
@@ -189,7 +180,7 @@ class ExploreMapFragment : Fragment() {
         binding.cardSelectedPlaceSummary.setOnClickListener(openDetailListener)
         binding.btnSummaryOpenDetail.setOnClickListener(openDetailListener)
 
-        // Alt özet karttan doğrudan Google Maps yol tarifi tetikleme
+        // Özet karttan doğrudan Google Maps yol tarifi tetikleme
         binding.btnSummaryDirections.setOnClickListener {
             val place = selectedPlace ?: return@setOnClickListener
             IntentHelper.openGoogleMapsDirections(requireContext(), place)
@@ -202,7 +193,11 @@ class ExploreMapFragment : Fragment() {
         viewModel.userLocation.observe(viewLifecycleOwner) { reloadPlacesAndPins() }
         viewModel.refreshTrigger.observe(viewLifecycleOwner) { reloadPlacesAndPins() }
         viewModel.selectedPlaceId.observe(viewLifecycleOwner) { selectedId ->
-            val match = currentPlaces.firstOrNull { it.id == selectedId } ?: currentPlaces.firstOrNull()
+            val match = if (selectedId != null && selectedId > 0L) {
+                currentPlaces.firstOrNull { it.id == selectedId }
+            } else {
+                null
+            }
             updateSummaryCard(match)
         }
     }
@@ -211,8 +206,6 @@ class ExploreMapFragment : Fragment() {
         locationHelper.fetchCurrentLocation { lat, lng, isRealGps ->
             if (!isAdded || _binding == null) return@fetchCurrentLocation
 
-            // Eğer emülatör varsayılan California koordinatı döndürüyorsa mesafelerin anlamlı
-            // görünmesi için kullanıcıyı bilgilendir, gerçek İzmir GPS koordinatıysa doğrudan kaydet.
             if (isRealGps && LocationHelper.isWithinIzmirRegion(lat, lng)) {
                 sessionManager.saveLastLocation(lat, lng)
                 viewModel.updateUserLocation(lat, lng)
@@ -220,14 +213,13 @@ class ExploreMapFragment : Fragment() {
                     binding.mapView.controller.animateTo(GeoPoint(lat, lng), 16.0, 650L)
                 }
             } else if (isRealGps && centerMapOnGps) {
-                // Emülatör İzmir dışındaysa GPS'in çalıştığını göster ve Bornova'ya dönme seçeneği sun
                 viewModel.updateUserLocation(lat, lng)
                 binding.mapView.controller.animateTo(GeoPoint(lat, lng), 15.0, 650L)
                 Snackbar.make(
                     binding.root,
-                    "Emülatör GPS konumu İzmir dışında (${String.format(Locale.US, "%.2f, %.2f", lat, lng)}).",
+                    "GPS konumunuz İzmir dışında (${String.format(Locale.US, "%.2f, %.2f", lat, lng)}).",
                     Snackbar.LENGTH_LONG
-                ).setAction("Kampüse Dön") {
+                ).setAction("Bornova'ya Dön") {
                     sessionManager.saveLastLocation(
                         BornovaSeedData.DEFAULT_EGE_CAMPUS_LAT,
                         BornovaSeedData.DEFAULT_EGE_CAMPUS_LNG
@@ -270,6 +262,19 @@ class ExploreMapFragment : Fragment() {
 
         binding.mapView.overlays.clear()
 
+        // 0. Haritada pin olmayan boş bir alana tıklanınca (sürükleme hariç tek dokunuş) özet kartı gizle
+        val emptyMapTapOverlay = MapEventsOverlay(object : MapEventsReceiver {
+            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                if ((viewModel.selectedPlaceId.value ?: -1L) > 0L) {
+                    viewModel.selectPlace(-1L)
+                }
+                return true
+            }
+
+            override fun longPressHelper(p: GeoPoint?): Boolean = false
+        })
+        binding.mapView.overlays.add(emptyMapTapOverlay)
+
         // 1. Kullanıcının Mevcut Konum İşaretçisi
         val (userLat, userLng) = viewModel.userLocation.value
             ?: (BornovaSeedData.DEFAULT_EGE_CAMPUS_LAT to BornovaSeedData.DEFAULT_EGE_CAMPUS_LNG)
@@ -278,6 +283,11 @@ class ExploreMapFragment : Fragment() {
             title = "Konumunuz"
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_my_location)
+            // Kullanıcı konum ikonuna tıklanınca mekan özet kartı açılmasın
+            setOnMarkerClickListener { _, mapView ->
+                mapView.controller.animateTo(position)
+                true
+            }
         }
         binding.mapView.overlays.add(userMarker)
 
@@ -300,9 +310,13 @@ class ExploreMapFragment : Fragment() {
 
         binding.mapView.invalidate()
 
+        // Sadece kullanıcı bir pine tıkladıysa özet kartı göster; seçili pin silinmiş veya filtre dışıysa gizle
         val activeId = viewModel.selectedPlaceId.value ?: -1L
-        val targetSelection = currentPlaces.firstOrNull { it.id == activeId }
-            ?: currentPlaces.minByOrNull { it.distanceMetersFrom(userLat, userLng) }
+        val targetSelection = if (activeId > 0L) {
+            currentPlaces.firstOrNull { it.id == activeId }
+        } else {
+            null
+        }
         updateSummaryCard(targetSelection)
     }
 
@@ -330,7 +344,6 @@ class ExploreMapFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        // Hafta 14: Dinamik BroadcastReceiver kaydı
         val receiver = LocationProviderStateReceiver { enabled ->
             if (isAdded && _binding != null && !enabled) {
                 Snackbar.make(
@@ -371,7 +384,6 @@ class ExploreMapFragment : Fragment() {
     }
 
     override fun onPause() {
-        // Ekran döndürülmeden veya sekme değişmeden hemen önce harita kamera merkezini kaydet
         val center = binding.mapView.mapCenter
         viewModel.mapCenterLat = center.latitude
         viewModel.mapCenterLng = center.longitude

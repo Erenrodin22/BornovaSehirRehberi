@@ -12,10 +12,10 @@
         android:orientation="vertical"
         android:paddingBottom="28dp">
 
-        <!-- Mekan Kapak Fotoğrafı ve Üst Butonlar -->
+        <!-- Mekan Kapak Fotoğrafı ve Üst Aksiyon Butonları -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="220dp">
+            android:layout_height="230dp">
 
             <ImageView
                 android:id="@+id/ivDetailBanner"
@@ -36,23 +36,83 @@
                 android:padding="9dp"
                 android:src="@drawable/ic_back" />
 
-            <ImageButton
-                android:id="@+id/btnDetailSave"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+            <!-- Sağ Üst: Kaydet İkonu + (Sadece Mekan Sahibiyse) Aynı Boyutta Üç Nokta ve Altına Açılan Düzenle/Sil -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
                 android:layout_margin="14dp"
-                android:background="@drawable/bg_badge_pill"
-                android:contentDescription="Kaydet"
-                android:padding="9dp"
-                android:src="@drawable/ic_bookmark_border" />
+                android:gravity="top"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btnDetailSave"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_badge_pill"
+                    android:contentDescription="Kaydet"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_bookmark_border_white" />
+
+                <!-- Sadece mekanın sahibi aktif kullanıcıysa görünür -->
+                <LinearLayout
+                    android:id="@+id/layoutOwnerMenuContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <ImageButton
+                        android:id="@+id/btnDetailOwnerMore"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_badge_pill"
+                        android:contentDescription="Mekan Yönetimi"
+                        android:padding="9dp"
+                        android:src="@drawable/ic_more_vert" />
+
+                    <!-- Üç noktaya tıklanınca hemen altına açılan Düzenle ve Sil ikonları -->
+                    <LinearLayout
+                        android:id="@+id/layoutOwnerDropdown"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <ImageButton
+                            android:id="@+id/btnDetailEditPlace"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_badge_pill"
+                            android:contentDescription="Mekanı Düzenle"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_edit_white" />
+
+                        <ImageButton
+                            android:id="@+id/btnDetailDeletePlace"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_badge_pill"
+                            android:contentDescription="Mekanı Sil"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_delete_light" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvDetailCategory"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|start"
-                android:layout_margin="14dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="72dp"
+                android:layout_marginBottom="24dp"
                 android:background="@drawable/bg_badge_pill"
                 android:paddingStart="12dp"
                 android:paddingTop="5dp"
@@ -207,7 +267,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Yorum ve 1-5 Arası Yıldız Puanı Ekleme Kartı (Şartname Zorunlu İster) -->
+        <!-- Yorum ve 1-5 Arası Yıldız Puanı Ekleme Kartı -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

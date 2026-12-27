@@ -1,9 +1,11 @@
 package tr.edu.ege.bornovasehirrehberi.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -25,11 +27,9 @@ import java.util.Locale
 
 /**
  * 5. Ekran - Yeni Mekan / Etkinlik Ekleme ve Düzenleme Ekranı (AddPlaceScreen):
- * - Harita üzerindeki + butonuna basıldığında açılır.
- * - Kullanıcı etkileşimli haritaya dokunarak nokta seçebilir veya "Mevcut Konumumu Kullan" diyerek
- *   GPS koordinatını otomatik alabilir.
- * - Galeriden kalıcı URI izniyle fotoğraf seçebilir, kategori, saat, adres ve açıklama girerek kaydedebilir.
- * - Cihaz yan çevrildiğinde seçili koordinat, fotoğraf URI'si ve kategori onSaveInstanceState ile korunur.
+ * - Harita üzerindeki + butonuna veya detay ekranındaki mekan sahibi Düzenle butonuna basıldığında açılır.
+ * - Etkileşimli haritada NestedScrollView dokunma çakışması engellenmiştir; harita her yöne rahatça kaydırılıp
+ *   dokunularak nokta seçilebilir veya "Mevcut Konumumu Kullan" ile GPS koordinatı alınabilir.
  */
 class AddPlaceActivity : AppCompatActivity() {
 
@@ -88,13 +88,13 @@ class AddPlaceActivity : AppCompatActivity() {
         selectedLat = lastLat
         selectedLng = lastLng
 
-        if (savedInstanceState != null) {
+        if (editPlaceId > 0L && savedInstanceState == null) {
+            loadExistingPlaceForEdit(editPlaceId)
+        } else if (savedInstanceState != null) {
             selectedLat = savedInstanceState.getDouble(KEY_LAT, selectedLat)
             selectedLng = savedInstanceState.getDouble(KEY_LNG, selectedLng)
             selectedImageUri = savedInstanceState.getString(KEY_IMAGE_URI)
             selectedCategory = PlaceCategory.fromDbKey(savedInstanceState.getString(KEY_CATEGORY))
-        } else if (editPlaceId > 0L) {
-            loadExistingPlaceForEdit(editPlaceId)
         }
 
         if (editPlaceId > 0L) {
@@ -120,12 +120,6 @@ class AddPlaceActivity : AppCompatActivity() {
                     )
                 )
             }
-        }
-
-        binding.btnUseCampusCenter.setOnClickListener {
-            selectedLat = BornovaSeedData.DEFAULT_EGE_CAMPUS_LAT
-            selectedLng = BornovaSeedData.DEFAULT_EGE_CAMPUS_LNG
-            updateSelectedPointOnMap(animate = true)
         }
 
         binding.btnPickPhoto.setOnClickListener {
@@ -158,15 +152,33 @@ class AddPlaceActivity : AppCompatActivity() {
         binding.etPlaceDescription.setText(existing.description)
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupInteractivePickerMap() {
         binding.pickerMapView.apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
+            setBuiltInZoomControls(false)
             controller.setZoom(15.6)
             controller.setCenter(GeoPoint(selectedLat, selectedLng))
+
+            // NestedScrollView içinde haritanın sağa/sola/yukarı/aşağı kesintisiz kaydırılabilmesi için:
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN,
+                    MotionEvent.ACTION_MOVE,
+                    MotionEvent.ACTION_POINTER_DOWN -> {
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    MotionEvent.ACTION_UP,
+                    MotionEvent.ACTION_CANCEL -> {
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                }
+                false
+            }
         }
 
-        // Haritaya dokunulduğunda tıklanan koordinatı yeni mekan konumu olarak seç
+        // Haritaya dokunulduğunda (sürükleme hariç tek dokunuş) tıklanan koordinatı seç
         val mapEventsReceiver = object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
                 selectedLat = p.latitude
@@ -250,9 +262,9 @@ class AddPlaceActivity : AppCompatActivity() {
             selectedLng = lng
             updateSelectedPointOnMap(animate = true)
             val msg = if (isReal) {
-                "Mevcut GPS konumunuz alındı!"
+                "Mevcut GPS konumunuz haritada işaretlendi!"
             } else {
-                "GPS sinyali alınamadı; Ege Kampüs merkezi seçildi."
+                "GPS sinyali alınamadı; haritadan dokunarak seçebilirsiniz."
             }
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }

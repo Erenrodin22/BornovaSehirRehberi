@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/addPlaceScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_screen"
@@ -43,7 +44,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 1. Haritadan Konum Seçimi veya Mevcut GPS Konumu Kartı -->
+        <!-- 1. Haritadan Konum Seçimi Kartı -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -61,7 +62,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="1. Konum Seçin (Haritaya Dokunun veya GPS Kullanın)"
+                    android:text="1. Haritadan Konum Seçin (Kaydırıp Noktaya Dokunun)"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -69,7 +70,7 @@
                 <org.osmdroid.views.MapView
                     android:id="@+id/pickerMapView"
                     android:layout_width="match_parent"
-                    android:layout_height="190dp"
+                    android:layout_height="220dp"
                     android:layout_marginTop="10dp" />
 
                 <TextView
@@ -82,35 +83,20 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
+                <!-- Tam genişlikte tek buton: "Kullan" kelimesi hiçbir ekranda kesilmez -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUseCurrentGps"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="46dp"
                     android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnUseCurrentGps"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="0dp"
-                        android:layout_height="42dp"
-                        android:layout_weight="1.2"
-                        android:text="@string/btn_use_my_location"
-                        android:textAllCaps="false"
-                        android:textSize="12sp"
-                        app:icon="@drawable/ic_my_location"
-                        app:iconSize="16dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnUseCampusCenter"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="42dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="0.8"
-                        android:text="Ege Kampüs"
-                        android:textAllCaps="false"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                    android:text="@string/btn_use_my_location"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_my_location"
+                    app:iconGravity="textStart"
+                    app:iconSize="18dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

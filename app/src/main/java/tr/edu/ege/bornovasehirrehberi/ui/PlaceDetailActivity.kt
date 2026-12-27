@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -17,6 +18,7 @@ import tr.edu.ege.bornovasehirrehberi.data.SessionManager
 import tr.edu.ege.bornovasehirrehberi.databinding.ActivityPlaceDetailBinding
 import tr.edu.ege.bornovasehirrehberi.model.Place
 import tr.edu.ege.bornovasehirrehberi.ui.adapter.ReviewAdapter
+import tr.edu.ege.bornovasehirrehberi.ui.dialog.DeletePlaceDialogFragment
 import tr.edu.ege.bornovasehirrehberi.ui.dialog.ReminderDialogFragment
 import tr.edu.ege.bornovasehirrehberi.util.IntentHelper
 import tr.edu.ege.bornovasehirrehberi.util.PlaceImageLoader
@@ -26,10 +28,8 @@ import java.util.Locale
  * 4. Ekran - Mekan / Etkinlik Detay Ekranı (PlaceDetailScreen):
  * - Mekan fotoğrafı, ortalama puanı (RatingBar), çalışma saatleri, açık adresi, ekleyen kullanıcı
  *   ve kullanıcı yorumları (RecyclerView + ReviewAdapter) listelenir.
- * - "Yol Tarifi Al" butonu örtülü intent ile Google Maps uygulamasını tetikler.
- * - "Paylaş" butonu örtülü ACTION_SEND intent'i ile harici uygulamalara mekan verisini gönderir.
- * - "Hatırlatıcı Kur" butonu DialogFragment + AlarmManager ile bildirimli etkinlik alarmı kurar.
- * - Kullanıcılar kendi 1-5 arası yıldız puanlarını ve yorumlarını ekleyebilir.
+ * - Mekan sahibi uygulamayı kullanan aktif kullanıcıysa sağ üstte Kaydet butonunun yanında aynı boyutta
+ *   üç nokta (⋮) ikonu çıkar; tıklanınca altına Düzenle ve Sil ikonları açılır, tekrar tıklanınca kapanır.
  */
 class PlaceDetailActivity : AppCompatActivity() {
 
@@ -40,6 +40,7 @@ class PlaceDetailActivity : AppCompatActivity() {
 
     private var placeId: Long = -1L
     private var currentPlace: Place? = null
+    private var isOwnerDropdownExpanded: Boolean = false
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -62,15 +63,30 @@ class PlaceDetailActivity : AppCompatActivity() {
             return
         }
 
-        // Ekran döndürüldüyse kullanıcının yazmakta olduğu yıldız puanını koru
         savedInstanceState?.let { state ->
             binding.rbNewReviewRating.rating = state.getFloat(KEY_DRAFT_RATING, 5f)
+            isOwnerDropdownExpanded = state.getBoolean(KEY_OWNER_MENU_OPEN, false)
         }
 
         reviewAdapter = ReviewAdapter()
         binding.rvReviews.apply {
             layoutManager = LinearLayoutManager(this@PlaceDetailActivity)
             adapter = reviewAdapter
+        }
+
+        // Silme onay diyaloğu sonucu dinleyicisi
+        supportFragmentManager.setFragmentResultListener(
+            DeletePlaceDialogFragment.REQUEST_KEY_DELETE,
+            this
+        ) { _, bundle ->
+            val targetId = bundle.getLong(DeletePlaceDialogFragment.BUNDLE_KEY_PLACE_ID, -1L)
+            if (targetId == placeId) {
+                val deleted = repository.deletePlace(placeId, sessionManager.loggedInUserId)
+                if (deleted) {
+                    Toast.makeText(this, "Mekan silindi.", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+            }
         }
 
         binding.btnDetailBack.setOnClickListener { finish() }
@@ -83,6 +99,27 @@ class PlaceDetailActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT
             ).show()
             loadPlaceAndReviews()
+        }
+
+        // Mekan sahibi üç nokta (⋮) açılır/kapanır ikon menüsü
+        binding.btnDetailOwnerMore.setOnClickListener {
+            isOwnerDropdownExpanded = !isOwnerDropdownExpanded
+            binding.layoutOwnerDropdown.visibility =
+                if (isOwnerDropdownExpanded) View.VISIBLE else View.GONE
+        }
+
+        binding.btnDetailEditPlace.setOnClickListener {
+            isOwnerDropdownExpanded = false
+            binding.layoutOwnerDropdown.visibility = View.GONE
+            startActivity(AddPlaceActivity.newEditIntent(this, placeId))
+        }
+
+        binding.btnDetailDeletePlace.setOnClickListener {
+            val place = currentPlace ?: return@setOnClickListener
+            isOwnerDropdownExpanded = false
+            binding.layoutOwnerDropdown.visibility = View.GONE
+            DeletePlaceDialogFragment.newInstance(place.id, place.title)
+                .show(supportFragmentManager, "dialog_delete_from_detail")
         }
 
         binding.btnDirections.setOnClickListener {
@@ -113,17 +150,25 @@ class PlaceDetailActivity : AppCompatActivity() {
         loadPlaceAndReviews()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Düzenleme ekranından dönüldüğünde güncel isim, açıklama ve konumu anında yükle
+        if (placeId > 0L) {
+            loadPlaceAndReviews()
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (::binding.isInitialized) {
             outState.putFloat(KEY_DRAFT_RATING, binding.rbNewReviewRating.rating)
+            outState.putBoolean(KEY_OWNER_MENU_OPEN, isOwnerDropdownExpanded)
         }
     }
 
     private fun loadPlaceAndReviews() {
         val place = repository.getPlaceById(placeId, sessionManager.loggedInUserId)
         if (place == null) {
-            Toast.makeText(this, "Mekan bulunamadı.", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -153,8 +198,20 @@ class PlaceDetailActivity : AppCompatActivity() {
         binding.tvDetailDescription.text = place.description
 
         binding.btnDetailSave.setImageResource(
-            if (place.isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_border
+            if (place.isSaved) R.drawable.ic_bookmark_filled_amber else R.drawable.ic_bookmark_border_white
         )
+
+        // Sadece mekan sahibi uygulamayı kullanan kişiyse üç nokta menüsünü göster
+        val isOwner = place.createdByUserId == sessionManager.loggedInUserId
+        if (isOwner) {
+            binding.layoutOwnerMenuContainer.visibility = View.VISIBLE
+            binding.layoutOwnerDropdown.visibility =
+                if (isOwnerDropdownExpanded) View.VISIBLE else View.GONE
+        } else {
+            isOwnerDropdownExpanded = false
+            binding.layoutOwnerMenuContainer.visibility = View.GONE
+            binding.layoutOwnerDropdown.visibility = View.GONE
+        }
 
         val reviews = repository.getReviewsForPlace(placeId)
         binding.tvReviewsSectionHeader.text = "Kullanıcı Yorumları (${reviews.size})"
@@ -201,6 +258,7 @@ class PlaceDetailActivity : AppCompatActivity() {
     companion object {
         private const val EXTRA_PLACE_ID = "extra_place_id"
         private const val KEY_DRAFT_RATING = "key_draft_rating"
+        private const val KEY_OWNER_MENU_OPEN = "key_owner_menu_open"
 
         fun newIntent(context: Context, placeId: Long): Intent {
             return Intent(context, PlaceDetailActivity::class.java).apply {
