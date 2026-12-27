@@ -341,12 +341,16 @@ class ExploreMapFragment : Fragment() {
             }
         }
         gpsStateReceiver = receiver
-        ContextCompat.registerReceiver(
-            requireContext(),
-            receiver,
-            IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
+        try {
+            ContextCompat.registerReceiver(
+                requireContext(),
+                receiver,
+                IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION),
+                ContextCompat.RECEIVER_EXPORTED
+            )
+        } catch (_: Exception) {
+            gpsStateReceiver = null
+        }
     }
 
     override fun onStop() {

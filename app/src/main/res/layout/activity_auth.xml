@@ -84,12 +84,12 @@
                     app:tabSelectedTextColor="@color/primary"
                     app:tabTextColor="@color/text_secondary">
 
-                    <com.google.android.material.tabs.TabLayout.Tab
+                    <com.google.android.material.tabs.TabItem
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/tab_login" />
 
-                    <com.google.android.material.tabs.TabLayout.Tab
+                    <com.google.android.material.tabs.TabItem
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/tab_register" />
